@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Loading...</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;gap:10px">
+    <a href="index.html" style="color:#fff;text-decoration:none;font-size:22px;line-height:1">&larr;</a>
+    <h1 style="margin:0;-webkit-flex:1;flex:1" id="pageTitle">Details</h1>
+  </div>
+</header>
+
+<div class="container" id="content">
+  <p style="padding:40px 0;text-align:center;color:#999">Loading...</p>
+</div>
+
+<script>
+(function(){
+  var pkg=window.location.hash.replace('#','');
+  if(!pkg){document.getElementById('content').innerHTML='<p style="padding:40px 0;text-align:center;color:#999">No app specified</p>';return}
+
+  var xhr=new XMLHttpRequest();
+  xhr.open('GET','images/'+pkg+'/info.json',1);
+  xhr.onload=function(){
+    if(xhr.status!=200){document.getElementById('content').innerHTML='<p style="padding:40px 0;text-align:center;color:#999">Failed to load app info</p>';return}
+    var info;
+    try{info=JSON.parse(xhr.responseText)}catch(e){document.getElementById('content').innerHTML='<p style="padding:40px 0;text-align:center;color:#999">Invalid data</p>';return}
+
+    document.title=info.title;
+    document.getElementById('pageTitle').textContent=info.title;
+
+    var meta='<span>'+info.category+'</span>';
+    if(info.rating)meta+='<span>Rating: '+info.rating+'</span>';
+    if(info.developer)meta+='<span>'+info.developer+'</span>';
+    var dlUrl=info.downloadUrl||'apk/'+pkg+'.apk';
+    var scr='';
+    if(info.screenshots&&info.screenshots.length){
+      for(var i=0;i<info.screenshots.length;i++)scr+='<img src="'+info.screenshots[i]+'" alt="Screen '+(i+1)+'">';
+    }
+
+    document.getElementById('content').innerHTML=
+      '<div class="d-top">'+
+        '<img class="d-icon" src="'+info.icon+'" alt="'+info.title+'" onerror="this.style.display=\'none\'">'+
+        '<div class="d-info">'+
+          '<h2>'+info.title+'</h2>'+
+          '<div class="d-pkg">'+info.packageName+'</div>'+
+          '<div class="d-meta">'+meta+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<a class="d-dl" href="'+dlUrl+'" target="_blank">Download APK</a>'+
+      '<div class="d-desc">'+info.description+'</div>'+
+      (scr?'<div class="d-label">Screenshots</div><div class="d-screens">'+scr+'</div>':'');
+  };
+  xhr.send();
+})();
+</script>
+
+<footer>LegacyStore &middot; <a href="admin.html" style="color:#bbb">Admin</a></footer>
+</body>
+</html>

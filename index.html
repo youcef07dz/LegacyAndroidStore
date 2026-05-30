@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LegacyStore</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>LegacyStore</h1>
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="games">Games</button>
+  </div>
+  <div class="search-wrap">
+    <input type="search" id="search" placeholder="Search..." autocomplete="off">
+    <button class="clear-btn" id="clearBtn">&times;</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="categories" id="categories"></div>
+  <div id="grid"></div>
+  <div class="pager" id="pager"></div>
+  <div class="empty-state" id="empty" style="display:none">No results</div>
+  <footer>LegacyStore &middot; <a href="admin.html" style="color:#bbb">Admin</a></footer>
+</div>
+
+<script>
+(function(){
+  var G=[],cat='All',q='',pg=1,per=6;
+  var g=document.getElementById('grid'),e=document.getElementById('empty'),s=document.getElementById('search'),c=document.getElementById('clearBtn'),w=document.getElementById('categories'),p=document.getElementById('pager'),timer;
+
+  function load(u,cb){
+    var xhr=new XMLHttpRequest();
+    xhr.open('GET',u,1);
+    xhr.onload=function(){if(xhr.status==200){try{cb(JSON.parse(xhr.responseText))}catch(ex){cb(null)}}else cb(null)};
+    xhr.onerror=function(){cb(null)};
+    xhr.send();
+  }
+  load('games.json',function(d){G=d||[];init()});
+
+  function init(){
+    if(!G.length){g.innerHTML='<div class="empty-state">Load failed</div>';return}
+    cats();
+    draw();
+  }
+
+  function cats(){
+    var o={All:1},d=G;
+    for(var i=0;i<d.length;i++)o[d[i].cat]=1;
+    var h='';
+    for(var k in o)h+='<button class="cat-btn'+(k==cat?' active':'')+'" data-c="'+k+'">'+k+'</button>';
+    w.innerHTML=h;
+  }
+
+  w.addEventListener('click',function(e){
+    var b=e.target.closest('.cat-btn');
+    if(!b)return;
+    cat=b.getAttribute('data-c');pg=1;
+    cats();
+    draw();
+  });
+
+  function filter(){
+    var d=G,t=q.toLowerCase().trim(),r=[];
+    for(var i=0;i<d.length;i++){
+      var a=d[i];
+      if(cat!='All'&&a.cat!=cat)continue;
+      if(t&&a.name.toLowerCase().indexOf(t)==-1)continue;
+      r.push(a);
+    }
+    return r;
+  }
+
+  function draw(){
+    var a=filter(),tp=Math.ceil(a.length/per);
+    if(pg>tp)pg=tp||1;
+    if(!a.length){g.innerHTML='';p.innerHTML='';e.style.display='';return}
+    e.style.display='none';
+    var start=(pg-1)*per,end=Math.min(start+per,a.length),h='';
+    for(var i=start;i<end;i++){
+      var o=a[i];
+      h+='<div class="grid-item"><div class="grid-item-inner" data-pkg="'+o.pkg+'"><img class="card-icon" src="'+(o.icon||'images/'+o.pkg+'/icon.jpg')+'" alt="'+o.name+'" onerror="this.style.display=\'none\'"><div class="card-name">'+o.name+'</div><div class="card-desc">'+o.cat+'</div></div></div>';
+    }
+    g.innerHTML=h;
+    if(tp<=1){p.innerHTML='';return}
+    var ph='<button class="pg-btn"'+(pg>1?' onclick="paginate('+(pg-1)+')"':' style="color:#ccc"')+'>&laquo;</button>';
+    var startP=Math.max(1,pg-2),endP=Math.min(tp,pg+2);
+    if(startP>1)ph+='<span class="pg-dot">...</span>';
+    for(var i=startP;i<=endP;i++)ph+='<button class="pg-btn'+(i==pg?' pg-cur':'')+'" onclick="paginate('+i+')">'+i+'</button>';
+    if(endP<tp)ph+='<span class="pg-dot">...</span>';
+    ph+='<button class="pg-btn"'+(pg<tp?' onclick="paginate('+(pg+1)+')"':' style="color:#ccc"')+'>&raquo;</button>';
+    p.innerHTML=ph;
+  }
+
+  window.paginate=function(pn){pg=pn;draw()};
+
+  g.addEventListener('click',function(e){
+    var item=e.target.closest('.grid-item-inner');
+    if(!item)return;
+    var pkg=item.getAttribute('data-pkg');
+    if(pkg)window.location='details.html#'+pkg;
+  });
+
+  s.addEventListener('input',function(){
+    var v=s.value;
+    c.style.display=v?'':'none';
+    if(timer)clearTimeout(timer);
+    timer=setTimeout(function(){q=v;pg=1;draw()},150);
+  });
+  c.addEventListener('click',function(){s.value='';c.style.display='none';q='';pg=1;draw();s.focus()});
+  s.addEventListener('search',function(){if(!s.value){c.style.display='none';q='';pg=1;draw()}});
+})();
+</script>
+</body>
+</html>
